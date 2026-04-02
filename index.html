@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎰 随机轮盘</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #f0f2f5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .app-wrapper {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #e94560, #f7b731);
+      padding: 18px 20px 14px;
+      text-align: center;
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    .header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    /* Wheel Area Card */
+    .wheel-card {
+      background: #fff;
+      margin: 12px 10px 0;
+      border-radius: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      padding: 18px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    #wheelCanvas {
+      display: block;
+      border-radius: 50%;
+    }
+
+    .spin-btn {
+      background: linear-gradient(135deg, #e94560, #f7b731);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      padding: 12px 40px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(233,69,96,0.35);
+      transition: transform 0.1s, box-shadow 0.1s;
+      letter-spacing: 1px;
+    }
+
+    .spin-btn:active {
+      transform: scale(0.97);
+      box-shadow: 0 1px 6px rgba(233,69,96,0.25);
+    }
+
+    .spin-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* Options Input Card */
+    .options-card {
+      background: #fff;
+      margin: 10px 10px 0;
+      border-radius: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      padding: 16px;
+    }
+
+    .options-card h2 {
+      font-size: 0.95rem;
+      color: #555;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .option-input {
+      flex: 1;
+      border: 1.5px solid #ddd;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+      color: #333;
+    }
+
+    .option-input:focus {
+      border-color: #e94560;
+    }
+
+    .add-btn {
+      background: #e94560;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+
+    .add-btn:active {
+      background: #c73652;
+    }
+
+    .tags-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      min-height: 0;
+    }
+
+    .tag {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      border-radius: 20px;
+      padding: 5px 10px 5px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+    }
+
+    .tag-delete {
+      background: rgba(255,255,255,0.3);
+      border: none;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.75rem;
+      color: #fff;
+      font-weight: 700;
+      line-height: 1;
+      padding: 0;
+      transition: background 0.15s;
+    }
+
+    .tag-delete:hover {
+      background: rgba(255,255,255,0.5);
+    }
+
+    .empty-hint {
+      font-size: 0.82rem;
+      color: #aaa;
+      padding: 4px 0;
+    }
+
+    /* History Card */
+    .history-card {
+      background: #fff;
+      margin: 10px 10px 0;
+      border-radius: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      padding: 16px;
+    }
+
+    .history-card h2 {
+      font-size: 0.95rem;
+      color: #555;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      font-size: 0.9rem;
+      color: #444;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: #f8f8f8;
+    }
+
+    .history-empty {
+      font-size: 0.85rem;
+      color: #bbb;
+      text-align: center;
+      padding: 8px 0;
+    }
+
+    /* Reset Button */
+    .reset-area {
+      margin: 14px 10px 20px;
+      text-align: center;
+    }
+
+    .reset-btn {
+      background: #ff6b6b;
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      padding: 10px 32px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .reset-btn:active {
+      background: #e55555;
+      color: #fff;
+    }
+
+    /* Result Popup */
+    .popup-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .popup-overlay.visible {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .popup-card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 32px 36px 24px;
+      max-width: 300px;
+      width: 85vw;
+      text-align: center;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+      transform: scale(0.8);
+      opacity: 0;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s;
+    }
+
+    .popup-overlay.visible .popup-card {
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    .popup-label {
+      font-size: 0.9rem;
+      color: #888;
+      margin-bottom: 10px;
+    }
+
+    .popup-result {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #e94560;
+      margin-bottom: 20px;
+      word-break: break-all;
+      line-height: 1.2;
+    }
+
+    .popup-close-btn {
+      background: linear-gradient(135deg, #e94560, #f7b731);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      padding: 10px 32px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(233,69,96,0.3);
+    }
+
+    .popup-close-btn:active {
+      opacity: 0.85;
+    }
+
+    /* Scrollbar styling */
+    .history-list::-webkit-scrollbar {
+      width: 4px;
+    }
+    .history-list::-webkit-scrollbar-track {
+      background: #f0f0f0;
+      border-radius: 2px;
+    }
+    .history-list::-webkit-scrollbar-thumb {
+      background: #ddd;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrapper">
+    <!-- Header -->
+    <header class="header">
+      <h1>🎰 随机轮盘</h1>
+    </header>
+
+    <!-- Wheel Card -->
+    <section class="wheel-card">
+      <div class="canvas-container">
+        <canvas id="wheelCanvas"></canvas>
+      </div>
+      <button class="spin-btn" id="spinBtn" onclick="startSpin()">开始旋转</button>
+    </section>
+
+    <!-- Options Input Card -->
+    <section class="options-card">
+      <h2>选项管理</h2>
+      <div class="input-row">
+        <input class="option-input" id="optionInput" type="text" placeholder="输入选项名称..." maxlength="20">
+        <button class="add-btn" onclick="addOption()">添加</button>
+      </div>
+      <div class="tags-container" id="tagsContainer">
+        <span class="empty-hint">请添加至少 2 个选项</span>
+      </div>
+    </section>
+
+    <!-- History Card -->
+    <section class="history-card">
+      <h2>抽取记录</h2>
+      <div class="history-list" id="historyList">
+        <div class="history-empty">暂无记录</div>
+      </div>
+    </section>
+
+    <!-- Reset -->
+    <div class="reset-area">
+      <button class="reset-btn" onclick="resetAll()">🔄 重置全部</button>
+    </div>
+  </div>
+
+  <!-- Result Popup -->
+  <div class="popup-overlay" id="popupOverlay" onclick="handleOverlayClick(event)">
+    <div class="popup-card" id="popupCard">
+      <div class="popup-label">🎉 恭喜选中</div>
+      <div class="popup-result" id="popupResult"></div>
+      <button class="popup-close-btn" onclick="closePopup()">知道了</button>
+    </div>
+  </div>
+
+  <script>
+    // ─── Constants ────────────────────────────────────────────────────────────
+    const COLORS = [
+      '#e94560', '#f7b731', '#20bf6b', '#4b7bec', '#a55eea',
+      '#fc5c65', '#45aaf2', '#fed330', '#26de81', '#fd9644'
+    ];
+    const LS_OPTIONS = 'wheel-spinner-options';
+    const LS_HISTORY = 'wheel-spinner-history';
+    const MAX_HISTORY = 50;
+
+    // ─── State ────────────────────────────────────────────────────────────────
+    let options = [];
+    let history = [];
+    let spinning = false;
+    let currentAngle = 0; // radians, cumulative rotation of the wheel
+
+    // ─── DOM refs ─────────────────────────────────────────────────────────────
+    const canvas = document.getElementById('wheelCanvas');
+    const ctx = canvas.getContext('2d');
+    const spinBtn = document.getElementById('spinBtn');
+    const optionInput = document.getElementById('optionInput');
+    const tagsContainer = document.getElementById('tagsContainer');
+    const historyList = document.getElementById('historyList');
+    const popupOverlay = document.getElementById('popupOverlay');
+    const popupResult = document.getElementById('popupResult');
+
+    // ─── Persistence ─────────────────────────────────────────────────────────
+    function saveOptions() {
+      localStorage.setItem(LS_OPTIONS, JSON.stringify(options));
+    }
+
+    function saveHistory() {
+      localStorage.setItem(LS_HISTORY, JSON.stringify(history));
+    }
+
+    function loadData() {
+      try {
+        const savedOptions = localStorage.getItem(LS_OPTIONS);
+        if (savedOptions) options = JSON.parse(savedOptions);
+      } catch (e) { options = []; }
+
+      try {
+        const savedHistory = localStorage.getItem(LS_HISTORY);
+        if (savedHistory) history = JSON.parse(savedHistory);
+      } catch (e) { history = []; }
+    }
+
+    // ─── Canvas / Wheel ───────────────────────────────────────────────────────
+    function getCanvasSize() {
+      const wrapper = canvas.parentElement;
+      const w = Math.min(wrapper.clientWidth, 360);
+      return w;
+    }
+
+    function resizeCanvas() {
+      const size = getCanvasSize();
+      canvas.width = size;
+      canvas.height = size;
+      drawWheel();
+    }
+
+    function drawWheel() {
+      const W = canvas.width;
+      const H = canvas.height;
+      const cx = W / 2;
+      const cy = H / 2;
+      const radius = W / 2 - 8;
+
+      ctx.clearRect(0, 0, W, H);
+
+      if (options.length === 0) {
+        // Empty state
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#f0f2f5';
+        ctx.fill();
+        ctx.strokeStyle = '#ddd';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.fillStyle = '#bbb';
+        ctx.font = `${Math.max(12, W * 0.045)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('请添加选项', cx, cy);
+        ctx.restore();
+
+        drawPointer(cx, W, radius);
+        return;
+      }
+
+      const count = options.length;
+      const sliceAngle = (Math.PI * 2) / count;
+
+      for (let i = 0; i < count; i++) {
+        const startAngle = currentAngle + i * sliceAngle;
+        const endAngle = startAngle + sliceAngle;
+        const color = COLORS[i % COLORS.length];
+
+        // Draw sector
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+
+        // Draw text
+        const midAngle = startAngle + sliceAngle / 2;
+        const textRadius = radius * 0.65;
+        const tx = cx + Math.cos(midAngle) * textRadius;
+        const ty = cy + Math.sin(midAngle) * textRadius;
+
+        let label = options[i];
+        if (label.length > 6) label = label.substring(0, 6) + '..';
+
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.rotate(midAngle + Math.PI / 2);
+        ctx.fillStyle = '#fff';
+        ctx.font = `bold ${Math.max(11, Math.min(15, W * 0.035))}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0,0,0,0.25)';
+        ctx.shadowBlur = 2;
+        ctx.fillText(label, 0, 0);
+        ctx.restore();
+      }
+
+      // Center white circle
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 0.12, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = 'rgba(0,0,0,0.2)';
+      ctx.shadowBlur = 4;
+      ctx.fill();
+      ctx.restore();
+
+      drawPointer(cx, W, radius);
+    }
+
+    function drawPointer(cx, W, radius) {
+      // Dark triangle pointing downward from top of canvas into the wheel
+      const pWidth = W * 0.07;
+      const pHeight = W * 0.08;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx, pHeight + 2);                  // tip pointing down
+      ctx.lineTo(cx - pWidth / 2, 2);               // top-left
+      ctx.lineTo(cx + pWidth / 2, 2);               // top-right
+      ctx.closePath();
+      ctx.fillStyle = '#2c2c3e';
+      ctx.shadowColor = 'rgba(0,0,0,0.3)';
+      ctx.shadowBlur = 4;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // ─── Options Management ────────────────────────────────────────────────────
+    function addOption() {
+      const val = optionInput.value.trim();
+      if (!val) return;
+      if (options.includes(val)) {
+        optionInput.select();
+        return;
+      }
+      options.push(val);
+      optionInput.value = '';
+      saveOptions();
+      renderTags();
+      drawWheel();
+    }
+
+    function deleteOption(index) {
+      options.splice(index, 1);
+      saveOptions();
+      renderTags();
+      drawWheel();
+    }
+
+    function renderTags() {
+      tagsContainer.innerHTML = '';
+      if (options.length === 0) {
+        tagsContainer.innerHTML = '<span class="empty-hint">请添加至少 2 个选项</span>';
+        return;
+      }
+      options.forEach((opt, i) => {
+        const tag = document.createElement('div');
+        tag.className = 'tag';
+        tag.style.background = COLORS[i % COLORS.length];
+
+        const label = document.createElement('span');
+        label.textContent = opt;
+
+        const del = document.createElement('button');
+        del.className = 'tag-delete';
+        del.textContent = '✕';
+        del.title = '删除';
+        del.addEventListener('click', () => deleteOption(i));
+
+        tag.appendChild(label);
+        tag.appendChild(del);
+        tagsContainer.appendChild(tag);
+      });
+    }
+
+    // ─── History ──────────────────────────────────────────────────────────────
+    function addHistory(optionName) {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const entry = `🎯 ${optionName} · ${hh}:${mm}`;
+      history.unshift(entry);
+      if (history.length > MAX_HISTORY) history.length = MAX_HISTORY;
+      saveHistory();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = '';
+      if (history.length === 0) {
+        historyList.innerHTML = '<div class="history-empty">暂无记录</div>';
+        return;
+      }
+      history.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.textContent = item;
+        historyList.appendChild(div);
+      });
+    }
+
+    // ─── Spin Logic ────────────────────────────────────────────────────────────
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function getSelectedOption() {
+      // Pointer is at the TOP of canvas = angle -PI/2 in standard math coords.
+      // The wheel has been rotated by currentAngle.
+      // We need to find which sector is under the pointer.
+      // Pointer direction in canvas coords: -PI/2 (straight up from center).
+      // A sector i occupies angles: [currentAngle + i*sliceAngle, currentAngle + (i+1)*sliceAngle]
+      // We normalise the pointer angle relative to wheel start:
+      //   pointerRelative = (-PI/2 - currentAngle) mod (2*PI)
+      // Then sector index = floor(pointerRelative / sliceAngle)
+
+      const count = options.length;
+      if (count === 0) return null;
+      const sliceAngle = (Math.PI * 2) / count;
+      let pointer = -Math.PI / 2 - currentAngle;
+      // Normalise to [0, 2*PI)
+      pointer = ((pointer % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const index = Math.floor(pointer / sliceAngle) % count;
+      return options[index];
+    }
+
+    function startSpin() {
+      if (spinning) return;
+      if (options.length < 2) {
+        alert('请至少添加 2 个选项才能开始旋转！');
+        return;
+      }
+      spinning = true;
+      spinBtn.disabled = true;
+
+      const duration = 3000 + Math.random() * 2000; // 3-5 seconds
+      // Random extra rotation: at least 5 full spins + random sector offset
+      const extraSpins = 5 + Math.random() * 5;
+      const targetDelta = extraSpins * Math.PI * 2 + Math.random() * Math.PI * 2;
+      const startAngle = currentAngle;
+      const startTime = performance.now();
+
+      function frame(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(elapsed / duration, 1);
+        const eased = easeOutCubic(t);
+        currentAngle = startAngle + targetDelta * eased;
+        drawWheel();
+
+        if (t < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          currentAngle = startAngle + targetDelta;
+          drawWheel();
+          spinning = false;
+          spinBtn.disabled = false;
+          onSpinComplete();
+        }
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    function onSpinComplete() {
+      const selected = getSelectedOption();
+      if (!selected) return;
+      addHistory(selected);
+      showPopup(selected);
+    }
+
+    // ─── Popup ────────────────────────────────────────────────────────────────
+    function showPopup(text) {
+      popupResult.textContent = text;
+      popupOverlay.classList.add('visible');
+    }
+
+    function closePopup() {
+      popupOverlay.classList.remove('visible');
+    }
+
+    function handleOverlayClick(event) {
+      if (event.target === popupOverlay) {
+        closePopup();
+      }
+    }
+
+    // ─── Reset ────────────────────────────────────────────────────────────────
+    function resetAll() {
+      if (!confirm('确定要重置全部数据吗？此操作不可恢复。')) return;
+      options = [];
+      history = [];
+      currentAngle = 0;
+      localStorage.removeItem(LS_OPTIONS);
+      localStorage.removeItem(LS_HISTORY);
+      renderTags();
+      renderHistory();
+      drawWheel();
+    }
+
+    // ─── Event Listeners ──────────────────────────────────────────────────────
+    optionInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') addOption();
+    });
+
+    window.addEventListener('resize', function() {
+      resizeCanvas();
+    });
+
+    // ─── Init ─────────────────────────────────────────────────────────────────
+    function init() {
+      loadData();
+      resizeCanvas();
+      renderTags();
+      renderHistory();
+    }
+
+    init();
+  </script>
+</body>
+</html>
